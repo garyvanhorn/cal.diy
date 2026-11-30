@@ -1,5 +1,16 @@
 # CronSlot: Railway → Vercel + Neon
 
+## Outcome (2026-11-30)
+
+- Railway stopped CronSlot's services around 3 PM ET (past-due bill), before the planned evening cutover. Gary said "go live now", so cutover ran ~3:05 PM ET with the data dumped at ~2:20 PM ET (all 103 tables matched row for row). The Railway database was already down, so no final re-sync was possible.
+- Live on Vercel project `cronslot` (team GVX Digital). Cloudflare CNAMEs `app.cronslot.com` and `cal.gvxdigital.com` → `cname.vercel-dns.com` (DNS only). Previous targets for rollback: `7wjikn9g.up.railway.app` / `jm7s4f1l.up.railway.app` (useless while Railway is stopped).
+- Database: Neon `cronslot-db` (Vercel Marketplace, free plan, Postgres 18, us-east-1).
+- Fresh: database credentials, `NEXTAUTH_SECRET`, `CALENDSO_ENCRYPTION_KEY` (2FA fields re-encrypted with `scripts/reencrypt-secrets.mjs`), `CRON_API_KEY`/`CRON_SECRET`.
+- **Not yet fresh:** `RESEND_API_KEY`, the Google client secret in `GOOGLE_API_CREDENTIALS`, `MS_GRAPH_CLIENT_SECRET`, `STRIPE_PRIVATE_KEY`, `STRIPE_WEBHOOK_SECRET` were copied from Railway so the site could come back immediately. Rotate them next.
+- Where secrets live: Vercel project env (Production, Preview), Cloudflare Worker `cronslot-cron` secret `CRON_KEY`, GitHub Actions secret `CRONSLOT_CRON_KEY`. GitHub variable `RAILWAY_DEPLOY_FROM_GHCR=false`.
+- Deploys: no Git integration yet. Deploy by running `vercel deploy --prod` from a clean `git archive` of `main` with `.vercel/project.json`; builds run on Vercel. The team enforces sensitive env vars, so `vercel build` on a laptop can't read them. The build is near the 8 GB limit, so the project build command sets `NODE_OPTIONS=--max-old-space-size=6144`.
+- Migrations no longer run on boot. Before a deploy that adds migrations, run `prisma migrate deploy` with `DATABASE_DIRECT_URL` pointing at Neon.
+
 Started 2026-11-30. Why: Railway's November 2026 security incident. On Nov 19 Gary chose to leave Railway instead of rotating keys again. CronSlot (app.cronslot.com) is the last live app there. Nothing on Railway is deleted until the hub session says so (after this move and the Argus RI move are both verified).
 
 Names only in this file. No secret values, ever.
