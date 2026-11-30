@@ -9,7 +9,7 @@ env:
 jobs:
   check-prisma-migrations:
     name: Check migrations match schema
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         # No Docker Hub credentials: this fork doesn't have the secrets, and empty values make the workflow invalid.

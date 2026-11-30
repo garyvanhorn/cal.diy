@@ -11,7 +11,7 @@ jobs:
   i18n:
     name: Run i18n
     if: ${{ secrets.CI_LINGO_DOT_DEV_API_KEY != '' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       actions: write
       contents: write
