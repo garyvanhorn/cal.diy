@@ -1,5 +1,6 @@
 import type { ALL_VIEWS } from "@calcom/features/form-builder/schema";
 import { type FieldZodCtx, fieldTypesSchemaMap } from "@calcom/features/form-builder/schema";
+import { MAX_BOOKING_GUESTS } from "@calcom/lib/constants";
 import { dbReadResponseSchema } from "@calcom/lib/dbReadResponseSchema";
 import logger from "@calcom/lib/logger";
 import type { eventTypeBookingFields } from "@calcom/prisma/zod-utils";
@@ -200,6 +201,13 @@ async function superRefineField({
     }
 
     const emails = emailsParsed.data;
+    if (field.name === "guests" && emails.length > MAX_BOOKING_GUESTS) {
+      zodCtx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: m("too_many_guests", { count: MAX_BOOKING_GUESTS }),
+      });
+      return;
+    }
     emails.sort().some((item, i) => {
       if (item === emails[i + 1]) {
         zodCtx.addIssue({ code: z.ZodIssueCode.custom, message: m("duplicate_email") });

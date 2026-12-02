@@ -29,12 +29,10 @@ type RequestMeta = {
 async function handler(req: NextApiRequest & RequestMeta) {
   const userIp = getIP(req);
 
-  if (process.env.NEXT_PUBLIC_CLOUDFLARE_USE_TURNSTILE_IN_BOOKER === "1") {
-    await checkCfTurnstileToken({
-      token: req.body[0]["cfToken"] as string,
-      remoteIp: userIp,
-    });
-  }
+  await checkCfTurnstileToken({
+    token: Array.isArray(req.body) ? (req.body[0]?.cfToken as string | undefined) : undefined,
+    remoteIp: userIp,
+  });
 
   await checkRateLimitAndThrowError({
     rateLimitingType: "core",

@@ -1148,12 +1148,7 @@ describe("Booking Validation Specifications", () => {
             email: booker.email,
             name: booker.name,
             location: { optionValue: "", value: "New York" },
-            guests: [
-              "guest1-verify@example.com",
-              "guest2-no-verify@example.com",
-              "guest3-verify@example.com",
-              "guest4-no-verify@example.com",
-            ],
+            guests: ["guest1-verify@example.com", "guest2-no-verify@example.com"],
           },
         },
       });
@@ -1176,12 +1171,8 @@ describe("Booking Validation Specifications", () => {
       });
 
       const guestEmails = booking?.attendees.map((a) => a.email).filter((e) => e !== booker.email);
-      expect(guestEmails).toEqual(
-        expect.arrayContaining(["guest2-no-verify@example.com", "guest4-no-verify@example.com"])
-      );
+      expect(guestEmails).toEqual(["guest2-no-verify@example.com"]);
       expect(guestEmails).not.toContain("guest1-verify@example.com");
-      expect(guestEmails).not.toContain("guest3-verify@example.com");
-      expect(guestEmails?.length).toBe(2);
     });
 
     test("should throw error when invalid verification code is provided", async () => {

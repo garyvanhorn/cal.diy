@@ -2543,6 +2543,7 @@
   "no_entries": "No entries",
   "no_entries_description": "Add an email/domain to get started.",
   "duplicate_email": "Email is duplicate",
+  "too_many_guests": "You can add up to {{count}} guests",
   "enter_redirect_url_on_exit_description": "Enter a redirect URL to which the attendee will be sent once they leave the meeting.",
   "redirect_url": "Redirect URL",
   "booking_with_payment_cancelled": "Paying for this event is no longer possible",

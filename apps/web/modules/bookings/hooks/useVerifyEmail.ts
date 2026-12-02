@@ -1,11 +1,10 @@
-import { useSession } from "next-auth/react";
-import { useState } from "react";
-
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import { useDebounce } from "@calcom/lib/hooks/useDebounce";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { trpc } from "@calcom/trpc/react";
 import { showToast } from "@calcom/ui/components/toast";
+import { useSession } from "next-auth/react";
+import { useState } from "react";
 
 export interface IUseVerifyEmailProps {
   email: string;
@@ -13,6 +12,8 @@ export interface IUseVerifyEmailProps {
   name?: string | { firstName: string; lastname?: string };
   requiresBookerEmailVerification?: boolean;
   eventTypeId?: number;
+  cfToken?: string;
+  onCfTokenUsed?: () => void;
 }
 export type UseVerifyEmailReturnType = ReturnType<typeof useVerifyEmail>;
 export const useVerifyEmail = ({
@@ -21,6 +22,8 @@ export const useVerifyEmail = ({
   requiresBookerEmailVerification,
   onVerifyEmail,
   eventTypeId,
+  cfToken,
+  onCfTokenUsed,
 }: IUseVerifyEmailProps) => {
   const [isEmailVerificationModalVisible, setEmailVerificationModalVisible] = useState(false);
   const verifiedEmail = useBookerStore((state) => state.verifiedEmail);
@@ -37,6 +40,10 @@ export const useVerifyEmail = ({
     },
     onError: () => {
       showToast(t("email_not_sent"), "error");
+    },
+    // Turnstile tokens are single-use, so the booking request needs a fresh one.
+    onSettled: () => {
+      onCfTokenUsed?.();
     },
   });
 
@@ -59,6 +66,7 @@ export const useVerifyEmail = ({
       username: typeof name === "string" ? name : name?.firstName,
       language: i18n.language || "en",
       eventTypeId,
+      cfToken,
     });
   };
 

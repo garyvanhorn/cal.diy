@@ -1,7 +1,9 @@
 import { OrganizerDefaultConferencingAppType } from "@calcom/app-store/locations";
 import dayjs from "@calcom/dayjs";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
+import { MAX_BOOKING_GUESTS } from "@calcom/lib/constants";
 import { ErrorCode } from "@calcom/lib/errorCodes";
+import { ErrorWithCode } from "@calcom/lib/errors";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 import type { EventTypeCustomInput } from "@calcom/prisma/client";
 import type z from "zod";
@@ -11,6 +13,14 @@ import type { getEventTypeResponse } from "./getEventTypesFromDB";
 import { handleCustomInputs } from "./handleCustomInputs";
 
 type ReqBodyWithEnd = TgetBookingDataSchema & { end: string };
+
+// Checked here as well as in the responses schema because hidden fields and the legacy
+// `guests` body prop skip the per-field validation.
+function assertGuestLimit(guests: unknown) {
+  if (Array.isArray(guests) && guests.length > MAX_BOOKING_GUESTS) {
+    throw ErrorWithCode.Factory.BadRequest(`A booking can include at most ${MAX_BOOKING_GUESTS} guests`);
+  }
+}
 
 // Define the function with underscore prefix
 const _getBookingData = async <T extends z.ZodType>({
@@ -23,9 +33,10 @@ const _getBookingData = async <T extends z.ZodType>({
   schema: T;
 }) => {
   const parsedBody = await schema.parseAsync(reqBody);
+  assertGuestLimit(parsedBody.responses?.guests ?? parsedBody.guests);
   const parsedBodyWithEnd = (body: TgetBookingDataSchema): body is ReqBodyWithEnd => {
     // Use the event length to auto-set the event end time.
-    if (!Object.prototype.hasOwnProperty.call(body, "end")) {
+    if (!Object.hasOwn(body, "end")) {
       body.end = dayjs.utc(body.start).add(eventType.length, "minutes").format();
     }
     return true;

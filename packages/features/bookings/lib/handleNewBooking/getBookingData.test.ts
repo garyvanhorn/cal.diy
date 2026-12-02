@@ -1,8 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { z } from "zod";
-
 import { OrganizerDefaultConferencingAppType } from "@calcom/app-store/locations";
-
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { getBookingData } from "./getBookingData";
 import type { getEventTypeResponse } from "./getEventTypesFromDB";
 
@@ -215,6 +213,37 @@ describe("getBookingData", () => {
 
       // The location should be the conferencing type, NOT the URL
       expect(result.location).toBe(OrganizerDefaultConferencingAppType);
+    });
+  });
+
+  describe("guest limit", () => {
+    const buildReqBody = (guests: string[]) => ({
+      eventTypeId: 1,
+      start: "2024-01-15T10:00:00.000Z",
+      end: "2024-01-15T10:30:00.000Z",
+      timeZone: "America/New_York",
+      language: "en",
+      metadata: {},
+      responses: { name: "Test User", email: "test@example.com", guests },
+    });
+
+    it("accepts up to two guests", async () => {
+      const result = await getBookingData({
+        reqBody: buildReqBody(["a@example.com", "b@example.com"]),
+        eventType: createMockEventType(),
+        schema: createMockSchema(),
+      });
+      expect(result.guests).toEqual(["a@example.com", "b@example.com"]);
+    });
+
+    it("rejects more than two guests", async () => {
+      await expect(
+        getBookingData({
+          reqBody: buildReqBody(["a@example.com", "b@example.com", "c@example.com"]),
+          eventType: createMockEventType(),
+          schema: createMockSchema(),
+        })
+      ).rejects.toThrow("at most 2 guests");
     });
   });
 });
