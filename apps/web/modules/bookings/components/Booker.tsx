@@ -33,7 +33,7 @@ import TurnstileCaptcha from "@calcom/web/modules/auth/components/Turnstile";
 import { useSkipConfirmStep } from "@calcom/web/modules/bookings/hooks/useSkipConfirmStep";
 import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import StickyBox from "react-sticky-box";
 import { Toaster } from "sonner";
 import { shallow } from "zustand/shallow";
@@ -158,6 +158,17 @@ const BookerComponent = ({
   const { handleBookEvent, errors, loadingStates } = bookings;
 
   const watchedCfToken = bookingForm.watch("cfToken");
+
+  // Turnstile tokens are single-use. When a request consumes the token and clears it,
+  // remount the widget so the next request gets a fresh one.
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const previousCfTokenRef = useRef(watchedCfToken);
+  useEffect(() => {
+    if (previousCfTokenRef.current && !watchedCfToken) {
+      setCaptchaKey((key) => key + 1);
+    }
+    previousCfTokenRef.current = watchedCfToken;
+  }, [watchedCfToken]);
 
   const {
     isEmailVerificationModalVisible,
@@ -544,6 +555,7 @@ const BookerComponent = ({
         {shouldRenderCaptcha && (
           <div className="mb-6 mt-auto pt-6">
             <TurnstileCaptcha
+              key={captchaKey}
               appearance="interaction-only"
               onVerify={(token) => {
                 bookingForm.setValue("cfToken", token);

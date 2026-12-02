@@ -6,6 +6,7 @@ export type TSendVerifyEmailCodeSchema = {
   language: string;
   isVerifyingEmail?: boolean;
   eventTypeId?: number;
+  cfToken?: string;
 };
 
 export const ZSendVerifyEmailCodeSchema: z.ZodType<TSendVerifyEmailCodeSchema> = z.object({
@@ -14,4 +15,5 @@ export const ZSendVerifyEmailCodeSchema: z.ZodType<TSendVerifyEmailCodeSchema> =
   language: z.string(),
   isVerifyingEmail: z.boolean().optional(),
   eventTypeId: z.number().optional(),
+  cfToken: z.string().optional(),
 });

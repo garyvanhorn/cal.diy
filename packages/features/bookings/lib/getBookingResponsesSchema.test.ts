@@ -1330,6 +1330,47 @@ describe("getBookingResponsesSchema", () => {
   });
 
   describe("Field Type: multiemail", () => {
+    test("should fail parsing when there are more than two guests", async () => {
+      const schema = getBookingResponsesSchema({
+        bookingFields: [
+          { name: "name", type: "name", required: true },
+          { name: "email", type: "email", required: true },
+          { name: "guests", type: "multiemail", required: false },
+        ] as z.infer<typeof eventTypeBookingFields> & z.BRAND<"HAS_SYSTEM_FIELDS">,
+        view: "ALL_VIEWS",
+      });
+      const parsedResponses = await schema.safeParseAsync({
+        email: "test@test.com",
+        name: "test",
+        guests: ["a@example.com", "b@example.com", "c@example.com"],
+      });
+      expectParsingToFail(
+        parsedResponses,
+        expect.objectContaining({ code: "custom", message: "{guests}too_many_guests" })
+      );
+    });
+
+    test("should allow two guests", async () => {
+      const schema = getBookingResponsesSchema({
+        bookingFields: [
+          { name: "name", type: "name", required: true },
+          { name: "email", type: "email", required: true },
+          { name: "guests", type: "multiemail", required: false },
+        ] as z.infer<typeof eventTypeBookingFields> & z.BRAND<"HAS_SYSTEM_FIELDS">,
+        view: "ALL_VIEWS",
+      });
+      const parsedResponses = await schema.safeParseAsync({
+        email: "test@test.com",
+        name: "test",
+        guests: ["a@example.com", "b@example.com"],
+      });
+      expectResponsesToBe(parsedResponses, {
+        email: "test@test.com",
+        name: "test",
+        guests: ["a@example.com", "b@example.com"],
+      });
+    });
+
     test("should successfully parse a multiemail type field", async () => {
       const schema = getBookingResponsesSchema({
         bookingFields: [

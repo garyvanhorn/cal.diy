@@ -1,4 +1,3 @@
-import process from "node:process";
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import { getRegularBookingService } from "@calcom/features/bookings/di/RegularBookingService.container";
 import { BotDetectionService } from "@calcom/features/bot-detection";
@@ -17,12 +16,10 @@ import type { NextApiRequest } from "next";
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
   const userIp = getIP(req);
 
-  if (process.env.NEXT_PUBLIC_CLOUDFLARE_USE_TURNSTILE_IN_BOOKER === "1") {
-    await checkCfTurnstileToken({
-      token: req.body["cfToken"] as string,
-      remoteIp: userIp,
-    });
-  }
+  await checkCfTurnstileToken({
+    token: req.body["cfToken"] as string,
+    remoteIp: userIp,
+  });
 
   // Check for bot detection using feature flag
   const featuresRepository = new FeaturesRepository(prisma);

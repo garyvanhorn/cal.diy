@@ -127,6 +127,8 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     requiresBookerEmailVerification: event?.data?.requiresBookerEmailVerification,
     onVerifyEmail: bookerForm.beforeVerifyEmail,
     eventTypeId: event?.data?.id,
+    cfToken: bookerForm.bookingForm.watch("cfToken"),
+    onCfTokenUsed: () => bookerForm.bookingForm.setValue("cfToken", undefined),
   });
   const slots = useSlots(event?.data ? { id: event.data.id, length: event.data.length } : null);
 
