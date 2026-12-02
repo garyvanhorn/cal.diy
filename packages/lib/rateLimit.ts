@@ -45,7 +45,7 @@ const LIMITS: Record<RateLimitingType, { limit: number; duration: Duration }> = 
 
 const UNIT_MS = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
 
-export function durationToMs(duration: Duration | number): number {
+export function durationToMs(duration: string | number): number {
   if (typeof duration === "number") return duration;
   const match = /^(\d+)\s*(ms|s|m|h|d)$/.exec(duration);
   if (!match) throw new Error(`Unsupported rate limit duration: ${duration}`);
