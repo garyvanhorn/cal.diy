@@ -7,6 +7,10 @@ export const ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES = [30, 60, 2 * 60, 4 * 60,
 
 export const MAX_ATTENDEE_REMINDER_OFFSET_MINUTES = Math.max(...ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES);
 
+// The cron runs hourly (longer gaps let the database sleep), so a reminder goes out on the last run
+// before its send time instead of up to an hour late.
+export const CRON_INTERVAL_MINUTES = 60;
+
 /** Reminders are on by default; an event type opts out with `attendeeReminders.enabled: false`. */
 export function getAttendeeReminderOffsets(metadata: EventTypeMetadata | undefined): number[] {
   const settings = metadata?.attendeeReminders;
@@ -19,7 +23,7 @@ export function getAttendeeReminderOffsets(metadata: EventTypeMetadata | undefin
 }
 
 /**
- * Returns the offsets whose send time has passed for a booking that hasn't started yet.
+ * Returns the offsets whose send time falls before the next cron run, for a booking that hasn't started yet.
  * An offset is skipped when the booking was made after its send time, because the
  * confirmation email arrived inside that window anyway.
  */
@@ -42,6 +46,6 @@ export function getDueAttendeeReminderOffsets({
   return offsetsMinutes.filter((offset) => {
     if (sentOffsetsMinutes.has(offset)) return false;
     const sendAtMs = startMs - offset * 60 * 1000;
-    return now.getTime() >= sendAtMs && createdAt.getTime() <= sendAtMs;
+    return now.getTime() + CRON_INTERVAL_MINUTES * 60 * 1000 > sendAtMs && createdAt.getTime() <= sendAtMs;
   });
 }

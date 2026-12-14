@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-
 import { getAttendeeReminderOffsets, getDueAttendeeReminderOffsets } from "./attendeeReminders";
 
 const HOUR = 60 * 60 * 1000;
@@ -18,7 +17,9 @@ describe("getAttendeeReminderOffsets", () => {
 
   it("uses custom offsets, dropping duplicates and values the cron can't reach", () => {
     expect(
-      getAttendeeReminderOffsets({ attendeeReminders: { enabled: true, offsetsMinutes: [120, 120, 7, 10080] } })
+      getAttendeeReminderOffsets({
+        attendeeReminders: { enabled: true, offsetsMinutes: [120, 120, 7, 10080] },
+      })
     ).toEqual([120]);
   });
 });
@@ -30,8 +31,12 @@ describe("getDueAttendeeReminderOffsets", () => {
     expect(getDueAttendeeReminderOffsets({ ...base, createdAt: at(72), now: at(23.9) })).toEqual([1440]);
   });
 
-  it("is not due before the window opens", () => {
-    expect(getDueAttendeeReminderOffsets({ ...base, createdAt: at(72), now: at(24.1) })).toEqual([]);
+  it("is due on the last hourly run before the send time, so it is never sent late", () => {
+    expect(getDueAttendeeReminderOffsets({ ...base, createdAt: at(72), now: at(24.75) })).toEqual([1440]);
+  });
+
+  it("is left to the next run when that one is still in time", () => {
+    expect(getDueAttendeeReminderOffsets({ ...base, createdAt: at(72), now: at(25) })).toEqual([]);
   });
 
   it("skips offsets that were already sent", () => {

@@ -8,6 +8,7 @@ import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { bookingMetadataSchema, EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import {
+  CRON_INTERVAL_MINUTES,
   getAttendeeReminderOffsets,
   getDueAttendeeReminderOffsets,
   MAX_ATTENDEE_REMINDER_OFFSET_MINUTES,
@@ -29,7 +30,9 @@ export class AttendeeReminderService {
   constructor(private readonly deps: IAttendeeReminderServiceDeps) {}
 
   async sendDueReminders(now: Date = new Date()): Promise<{ remindersSent: number }> {
-    const startBefore = new Date(now.getTime() + MAX_ATTENDEE_REMINDER_OFFSET_MINUTES * 60 * 1000);
+    const startBefore = new Date(
+      now.getTime() + (MAX_ATTENDEE_REMINDER_OFFSET_MINUTES + CRON_INTERVAL_MINUTES) * 60 * 1000
+    );
     let remindersSent = 0;
     let afterId: number | undefined;
 
@@ -95,7 +98,7 @@ export class AttendeeReminderService {
     if (!calEvent) return false;
 
     // Record before sending so a reminder goes out at most once: a missed reminder is
-    // better than emailing an attendee every 5 minutes if the write keeps failing.
+    // better than emailing an attendee on every cron run if the write keeps failing.
     // Recording every due offset means a late cron run sends one reminder, not 24 h and 1 h back to back.
     await this.deps.attendeeReminderRepository.createSent({
       bookingId: booking.id,
