@@ -51,7 +51,9 @@ const upcomingBookingSelect = {
 } as const;
 
 export type UpcomingBookingForAttendeeReminder = NonNullable<
-  Awaited<ReturnType<PrismaAttendeeReminderRepository["findUpcomingAcceptedBookingsIncludeAttendees"]>>[number]
+  Awaited<
+    ReturnType<PrismaAttendeeReminderRepository["findUpcomingAcceptedBookingsIncludeAttendees"]>
+  >[number]
 >;
 
 export class PrismaAttendeeReminderRepository {
@@ -80,6 +82,17 @@ export class PrismaAttendeeReminderRepository {
       orderBy: { id: "asc" },
       take,
     });
+  }
+
+  async findStartTimesSince(since: Date) {
+    const bookings = await this.prismaClient.booking.findMany({
+      where: {
+        status: { in: [BookingStatus.ACCEPTED, BookingStatus.PENDING] },
+        startTime: { gt: since },
+      },
+      select: { startTime: true },
+    });
+    return bookings.map((booking) => booking.startTime);
   }
 
   async findSentByBookingIds(bookingIds: number[]) {
