@@ -1,11 +1,12 @@
+import process from "node:process";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-
 import { bookingIdempotencyKeyExtension } from "./extensions/booking-idempotency-key";
+import { cronWorkExtension } from "./extensions/cron-work";
 import { disallowUndefinedDeleteUpdateManyExtension } from "./extensions/disallow-undefined-delete-update-many";
 import { excludeLockedUsersExtension } from "./extensions/exclude-locked-users";
 import { excludePendingPaymentsExtension } from "./extensions/exclude-pending-payment-teams";
-import { PrismaClient, type Prisma } from "./generated/prisma/client";
+import { type Prisma, PrismaClient } from "./generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL || "";
 const pool =
@@ -80,7 +81,8 @@ export const prisma: PrismaClient = baseClient
   .$extends(excludeLockedUsersExtension())
   .$extends(excludePendingPaymentsExtension())
   .$extends(bookingIdempotencyKeyExtension())
-  .$extends(disallowUndefinedDeleteUpdateManyExtension()) as unknown as PrismaClient;
+  .$extends(disallowUndefinedDeleteUpdateManyExtension())
+  .$extends(cronWorkExtension()) as unknown as PrismaClient;
 
 // This prisma instance is meant to be used only for READ operations.
 // If self hosting, feel free to leave INSIGHTS_DATABASE_URL as empty and `readonlyPrisma` will default to `prisma`.
