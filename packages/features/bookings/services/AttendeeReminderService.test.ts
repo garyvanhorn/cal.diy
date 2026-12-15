@@ -95,13 +95,13 @@ describe("AttendeeReminderService", () => {
     vi.mocked(sendAttendeeReminderEmail).mockClear();
   });
 
-  it("looks ahead by the longest supported offset", async () => {
+  it("looks ahead by the longest supported offset plus one cron interval", async () => {
     const repository = buildRepository({ bookings: [] });
     await createService(repository).sendDueReminders(now);
 
     expect(repository.findUpcomingAcceptedBookingsIncludeAttendees).toHaveBeenCalledWith({
       startAfter: now,
-      startBefore: new Date(now.getTime() + 48 * HOUR),
+      startBefore: new Date(now.getTime() + 49 * HOUR),
       afterId: undefined,
       take: 200,
     });
