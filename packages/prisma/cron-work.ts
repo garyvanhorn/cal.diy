@@ -1,15 +1,22 @@
-// A record in Redis of when bookings happen, so the background-job timer can tell that nothing is
-// due without querying the database. Every query wakes a scale-to-zero database for minutes.
+// A record in Redis of the moments a background job has work, so the hourly timer can tell that
+// nothing is due without querying the database. Every query wakes a scale-to-zero database for
+// minutes, so the timer only runs the jobs in the hours next to one of these moments.
 
 import process from "node:process";
+import {
+  ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES,
+  PENDING_BOOKING_REMINDER_INTERVALS_MINUTES,
+} from "./cron-work-times";
 
 const KEY = "cronslot:cron-work";
 const SEEDED = "seeded";
-const HOUR = 60 * 60 * 1000;
-// Covers meeting-ended jobs, and pending-approval reminders sent up to 48 h after a booking is made.
-const LOOK_BACK_MS = 72 * HOUR;
-// The longest attendee reminder (48 h) plus the hourly timer and some slack.
-const LOOK_AHEAD_MS = 50 * HOUR;
+const MINUTE = 60 * 1000;
+
+// The run that handles a moment can be the hour before it (reminders go out on the last run before
+// their send time) or the hour after it (tasks and pending reminders wait until their time has
+// passed). The extra 10 minutes covers a late timer.
+const LOOK_BACK_MS = 70 * MINUTE;
+const LOOK_AHEAD_MS = 60 * MINUTE;
 
 type Command = (string | number)[];
 
@@ -36,22 +43,48 @@ async function pipeline(commands: Command[]): Promise<unknown[] | null> {
   }
 }
 
-const addStartTimes = (startTimes: (Date | string)[]): Command[] =>
-  startTimes.map((startTime) => {
-    const ms = new Date(startTime).getTime();
-    return ["ZADD", KEY, ms, `start:${ms}`];
-  });
+export type CronWorkBooking = { startTime?: Date | string; createdAt?: Date | string; pending?: boolean };
 
-export async function markCronWork(startTime?: Date | string, now = Date.now()): Promise<void> {
-  await pipeline([["ZADD", KEY, now, "write"], ...addStartTimes(startTime ? [startTime] : [])]);
+const toMs = (value: Date | string) => new Date(value).getTime();
+
+/** Attendee reminder send times, and organizer reminders for a booking still awaiting approval. */
+function bookingMoments({ startTime, createdAt, pending }: CronWorkBooking, now: number): number[] {
+  const moments: number[] = [];
+  if (startTime) {
+    const startMs = toMs(startTime);
+    for (const offset of ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES) moments.push(startMs - offset * MINUTE);
+  }
+  if (pending && createdAt) {
+    const createdMs = toMs(createdAt);
+    for (const interval of PENDING_BOOKING_REMINDER_INTERVALS_MINUTES)
+      moments.push(createdMs + interval * MINUTE);
+  }
+  return moments.filter((ms) => Number.isFinite(ms) && ms > now - LOOK_BACK_MS);
 }
 
-export async function seedCronWork(startTimes: Date[], now = Date.now()): Promise<boolean> {
+const addMoments = (moments: number[]): Command[] => moments.map((ms) => ["ZADD", KEY, ms, `at:${ms}`]);
+
+export async function markBookingWork(booking: CronWorkBooking, now = Date.now()): Promise<void> {
+  const commands = addMoments(bookingMoments(booking, now));
+  if (commands.length) await pipeline(commands);
+}
+
+/** A task with no scheduled time runs on the next timer run. */
+export async function markTaskWork(scheduledAt?: Date | string, now = Date.now()): Promise<void> {
+  const ms = scheduledAt ? toMs(scheduledAt) : now;
+  await pipeline(addMoments([Number.isFinite(ms) ? Math.max(ms, now) : now]));
+}
+
+export async function seedCronWork(
+  { bookings, taskTimes }: { bookings: CronWorkBooking[]; taskTimes: Date[] },
+  now = Date.now()
+): Promise<boolean> {
   const results = await pipeline([
     ["ZREMRANGEBYSCORE", KEY, 1, now - LOOK_BACK_MS],
     // Score 0 keeps the marker outside every time window.
     ["ZADD", KEY, 0, SEEDED],
-    ...addStartTimes(startTimes),
+    ...addMoments(bookings.flatMap((booking) => bookingMoments(booking, now))),
+    ...addMoments(taskTimes.map((time) => Math.max(toMs(time), now))),
   ]);
   return results !== null;
 }
