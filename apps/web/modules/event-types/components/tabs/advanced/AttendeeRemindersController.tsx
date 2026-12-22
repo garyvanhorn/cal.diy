@@ -1,9 +1,7 @@
-import {
-  ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES,
-  DEFAULT_ATTENDEE_REMINDER_OFFSETS_MINUTES,
-} from "@calcom/features/bookings/lib/attendeeReminders";
+import { DEFAULT_ATTENDEE_REMINDER_OFFSETS_MINUTES } from "@calcom/features/bookings/lib/attendeeReminders";
 import type { FormValues } from "@calcom/features/eventtypes/lib/types";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
+import { ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES } from "@calcom/prisma/cron-work-times";
 import { Label, Select, SettingsToggle } from "@calcom/ui/components/form";
 import type { TFunction } from "i18next";
 import { Controller } from "react-hook-form";

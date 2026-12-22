@@ -84,15 +84,19 @@ export class PrismaAttendeeReminderRepository {
     });
   }
 
-  async findStartTimesSince(since: Date) {
+  async findCronWorkSince(since: Date) {
     const bookings = await this.prismaClient.booking.findMany({
       where: {
         status: { in: [BookingStatus.ACCEPTED, BookingStatus.PENDING] },
         startTime: { gt: since },
       },
-      select: { startTime: true },
+      select: { startTime: true, createdAt: true, status: true },
     });
-    return bookings.map((booking) => booking.startTime);
+    return bookings.map((booking) => ({
+      startTime: booking.startTime,
+      createdAt: booking.createdAt,
+      pending: booking.status === BookingStatus.PENDING,
+    }));
   }
 
   async findSentByBookingIds(bookingIds: number[]) {

@@ -73,6 +73,15 @@ export class TaskRepository {
     });
   }
 
+  async findUnfinishedScheduledTimes() {
+    const tasks = await this.deps.prismaClient.task.findMany({
+      // Due now or later: the timer needs every time it still has to wake for.
+      where: { ...makeWhereUpcomingTasks(), scheduledAt: undefined },
+      select: { scheduledAt: true },
+    });
+    return tasks.map((task) => task.scheduledAt);
+  }
+
   async getFailed() {
     return this.deps.prismaClient.task.findMany({
       where: whereMaxAttemptsReached,

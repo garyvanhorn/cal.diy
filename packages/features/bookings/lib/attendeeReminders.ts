@@ -1,9 +1,7 @@
+import { ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES } from "@calcom/prisma/cron-work-times";
 import type { EventTypeMetadata } from "@calcom/prisma/zod-utils";
 
 export const DEFAULT_ATTENDEE_REMINDER_OFFSETS_MINUTES = [24 * 60, 60];
-
-// The cron only looks this far ahead, so offsets outside this list would never be sent.
-export const ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES = [30, 60, 2 * 60, 4 * 60, 12 * 60, 24 * 60, 48 * 60];
 
 export const MAX_ATTENDEE_REMINDER_OFFSET_MINUTES = Math.max(...ATTENDEE_REMINDER_OFFSET_OPTIONS_MINUTES);
 

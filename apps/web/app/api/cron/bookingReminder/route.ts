@@ -9,6 +9,7 @@ import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { getTranslation } from "@calcom/i18n/server";
 import prisma, { bookingMinimalSelect } from "@calcom/prisma";
+import { PENDING_BOOKING_REMINDER_INTERVALS_MINUTES } from "@calcom/prisma/cron-work-times";
 import { BookingStatus, ReminderType } from "@calcom/prisma/enums";
 import type { EventTypeMetadata } from "@calcom/prisma/zod-utils";
 import type { CalendarEvent } from "@calcom/types/Calendar";
@@ -20,10 +21,9 @@ async function postHandler(request: NextRequest) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 
-  const reminderIntervalMinutes = [48 * 60, 24 * 60, 3 * 60];
   let notificationsSent = 0;
 
-  for (const interval of reminderIntervalMinutes) {
+  for (const interval of PENDING_BOOKING_REMINDER_INTERVALS_MINUTES) {
     const bookings = await prisma.booking.findMany({
       where: {
         status: BookingStatus.PENDING,
