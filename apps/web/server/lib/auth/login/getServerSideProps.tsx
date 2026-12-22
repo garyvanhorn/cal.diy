@@ -74,7 +74,11 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     };
   }
 
-  const userExists = await prisma.user.findFirst({ select: { id: true } });
+  // Every login-page hit (bots and scanners included) would otherwise wake the free-plan Neon
+  // database just to learn that an admin already exists. Production sets this flag once set up.
+  const userExists =
+    process.env.SKIP_FIRST_USER_CHECK === "1" ||
+    Boolean(await prisma.user.findFirst({ select: { id: true } }));
   if (!userExists) {
     // Proceed to new onboarding to create first admin user
     return {
